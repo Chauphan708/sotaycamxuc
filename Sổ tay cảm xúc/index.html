@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Tay Cảm Xúc</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mood-icon.selected { transform: scale(1.2); border-color: #4f46e5; }
+        .mood-icon { transition: all 0.2s ease-in-out; }
+        .tab-button.active { border-color: #4f46e5; color: #4f46e5; background-color: #eef2ff; }
+        .main-tab-button.active { border-color: #4f46e5; color: #4f46e5; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Màn hình tải và đăng nhập -->
+    <div id="auth-screen" class="fixed inset-0 bg-slate-100 z-50 flex items-center justify-center">
+        <div class="text-center">
+            <h2 class="text-2xl font-bold text-slate-700 mb-2">Đang tải Sổ Tay Cảm Xúc...</h2>
+            <p class="text-slate-500">Vui lòng chờ trong giây lát.</p>
+        </div>
+    </div>
+
+    <!-- Nội dung chính của ứng dụng -->
+    <div id="app-content" class="container mx-auto max-w-4xl p-4 sm:p-6 md:p-8 hidden">
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row justify-between items-center text-center mb-8 gap-4">
+             <div class="text-xs text-slate-400 text-left w-full sm:w-auto">
+                <span class="font-semibold">UserID:</span> <span id="user-id-display"></span>
+            </div>
+            <div class="flex-grow">
+                <h1 class="text-4xl font-bold text-indigo-600">Sổ Tay Cảm Xúc</h1>
+                <p class="mt-2 text-slate-500">Dữ liệu của bạn được lưu trữ an toàn trên đám mây.</p>
+            </div>
+            <div class="w-full sm:w-auto flex justify-end">
+                <button id="logout-button" class="bg-slate-200 text-slate-600 font-semibold px-4 py-2 rounded-lg hover:bg-slate-300 transition">
+                    Đăng Xuất
+                </button>
+            </div>
+        </header>
+
+        <!-- Tabs chính -->
+        <div class="flex justify-center border-b border-slate-200 mb-6">
+            <button data-tab="journal" class="main-tab-button py-3 px-6 text-lg font-semibold border-b-2 border-transparent text-slate-500 hover:text-indigo-600 transition active">Viết Mới</button>
+            <button data-tab="stats" class="main-tab-button py-3 px-6 text-lg font-semibold border-b-2 border-transparent text-slate-500 hover:text-indigo-600 transition">Thống Kê</button>
+            <button data-tab="dictionary" class="main-tab-button py-3 px-6 text-lg font-semibold border-b-2 border-transparent text-slate-500 hover:text-indigo-600 transition">Từ điển Cảm xúc</button>
+        </div>
+
+        <!-- Nội dung các tab -->
+        <div id="tab-content">
+            <!-- Tab Viết Mới -->
+            <div id="journal-tab">
+                <div class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+                    <!-- Tabs Mẫu Ghi Chép -->
+                    <div class="flex gap-2 mb-6 border-b border-slate-200">
+                        <button data-template="cbt" class="tab-button font-medium py-2 px-4 border-b-2 transition active">Phân Tích Sâu</button>
+                        <button data-template="gratitude" class="tab-button font-medium py-2 px-4 border-b-2 transition">Biết Ơn</button>
+                    </div>
+                    
+                    <!-- Mẫu Phân Tích Sâu (CBT) -->
+                    <form id="journal-form-cbt" class="journal-template">
+                        <h2 class="text-2xl font-semibold mb-4 text-slate-700">Hôm nay bạn cảm thấy thế nào?</h2>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-slate-600 mb-2">1. Chọn mức độ cảm xúc chung:</label>
+                            <div class="mood-selector flex justify-around items-center bg-slate-100 p-3 rounded-xl">
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Rất tệ"><span class="text-3xl">😞</span><p class="text-xs text-slate-500 mt-1">Rất tệ</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Tệ"><span class="text-3xl">😕</span><p class="text-xs text-slate-500 mt-1">Tệ</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Bình thường"><span class="text-3xl">😐</span><p class="text-xs text-slate-500 mt-1">Bình thường</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Tốt"><span class="text-3xl">🙂</span><p class="text-xs text-slate-500 mt-1">Tốt</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Rất tốt"><span class="text-3xl">😄</span><p class="text-xs text-slate-500 mt-1">Rất tốt</p></div>
+                            </div>
+                            <input type="hidden" class="mood-input" name="mood">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-slate-600 mb-2">2. Tóm tắt trong một câu:</label>
+                            <input type="text" name="title" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Ví dụ: Một buổi chiều yên tĩnh..." required>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-600 mb-2">3. Tình huống (Chuyện gì đã xảy ra?)</label>
+                                <textarea name="situation" rows="4" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Mô tả sự kiện, con người, địa điểm..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-600 mb-2">4. Suy nghĩ tự động (Bạn đã nghĩ gì lúc đó?)</label>
+                                <textarea name="thoughts" rows="4" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Những suy nghĩ vụt qua trong đầu bạn..."></textarea>
+                            </div>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-slate-600 mb-2">5. Phản hồi & Chuyển hóa (Bạn học được gì?)</label>
+                            <textarea name="reflection" rows="5" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Nhìn lại, suy nghĩ đó có hợp lý không?"></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-indigo-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105">Lưu Ghi Chép</button>
+                        </div>
+                    </form>
+
+                    <!-- Mẫu Nhật Ký Biết Ơn -->
+                    <form id="journal-form-gratitude" class="journal-template hidden">
+                        <h2 class="text-2xl font-semibold mb-4 text-slate-700">Hôm nay bạn biết ơn vì điều gì?</h2>
+                         <div class="mb-6">
+                            <label class="block text-sm font-medium text-slate-600 mb-2">Chọn mức độ cảm xúc chung:</label>
+                            <div class="mood-selector flex justify-around items-center bg-slate-100 p-3 rounded-xl">
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Rất tệ"><span class="text-3xl">😞</span><p class="text-xs text-slate-500 mt-1">Rất tệ</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Tệ"><span class="text-3xl">😕</span><p class="text-xs text-slate-500 mt-1">Tệ</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Bình thường"><span class="text-3xl">😐</span><p class="text-xs text-slate-500 mt-1">Bình thường</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Tốt"><span class="text-3xl">🙂</span><p class="text-xs text-slate-500 mt-1">Tốt</p></div>
+                                <div class="mood-icon text-center cursor-pointer p-2 border-2 border-transparent rounded-full" data-mood="Rất tốt"><span class="text-3xl">😄</span><p class="text-xs text-slate-500 mt-1">Rất tốt</p></div>
+                            </div>
+                            <input type="hidden" class="mood-input" name="mood">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-slate-600 mb-2">Hãy liệt kê 3 điều khiến bạn cảm thấy biết ơn hôm nay:</label>
+                            <textarea name="gratitude_content" rows="8" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="1. ...&#10;2. ...&#10;3. ..." required></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-indigo-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105">Lưu Ghi Chép</button>
+                        </div>
+                    </form>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-semibold mb-4 text-slate-700">Dòng thời gian của bạn</h2>
+                    <div id="journal-entries" class="space-y-4">
+                        <p id="empty-message" class="text-center text-slate-500 py-8 bg-white rounded-2xl shadow-sm">Chưa có ghi chép nào. Hãy bắt đầu viết về ngày hôm nay của bạn!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Thống Kê -->
+            <div id="stats-tab" class="hidden">
+                 <div class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+                    <h2 class="text-2xl font-semibold mb-4 text-slate-700">Biểu Đồ Cảm Xúc</h2>
+                    <p class="text-slate-500 mb-6">Đây là tổng quan về các trạng thái cảm xúc của bạn dựa trên các ghi chép đã lưu.</p>
+                    <canvas id="moodChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tab Từ điển Cảm xúc -->
+            <div id="dictionary-tab" class="hidden">
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 text-slate-700">Khám phá Thế giới Cảm xúc</h2>
+                    <input type="text" id="emotion-search" placeholder="Tìm kiếm cảm xúc..." class="w-full px-4 py-2 border border-slate-300 rounded-lg mb-6 focus:ring-2 focus:ring-indigo-500 transition">
+                    
+                    <div class="md:flex md:gap-6">
+                        <nav class="md:w-1/3 mb-6 md:mb-0">
+                            <div id="emotion-list" class="max-h-96 overflow-y-auto pr-2">
+                                <!-- Danh sách cảm xúc sẽ được chèn vào đây -->
+                            </div>
+                        </nav>
+                        <main id="emotion-details" class="md:w-2/3 bg-slate-50 p-5 rounded-lg">
+                            <div class="text-center text-slate-500 h-full flex items-center justify-center">
+                                <p>Chọn một cảm xúc từ danh sách bên trái để xem chi tiết.</p>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 bg-green-500 text-white px-6 py-3 rounded-lg shadow-xl opacity-0 translate-y-10 transition-all duration-300">
+        Lưu thành công!
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import functions from the Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // --- KHAI BÁO BIẾN & CẤU HÌNH ---
+        
+        // These global variables are provided by the environment.
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        setLogLevel('debug');
+
+        const appState = {
+            userId: null,
+            entries: [],
+            unsubscribe: null, // To store the listener cleanup function
+            moodChartInstance: null,
+        };
+
+        const selectors = {
+            authScreen: document.getElementById('auth-screen'),
+            appContent: document.getElementById('app-content'),
+            userIdDisplay: document.getElementById('user-id-display'),
+            logoutButton: document.getElementById('logout-button'),
+            mainTabs: {
+                buttons: document.querySelectorAll('.main-tab-button'),
+                journalTab: document.getElementById('journal-tab'),
+                statsTab: document.getElementById('stats-tab'),
+                dictionaryTab: document.getElementById('dictionary-tab'),
+            },
+            journal: {
+                entriesContainer: document.getElementById('journal-entries'),
+                emptyMessage: document.getElementById('empty-message'),
+                templateTabs: document.querySelectorAll('.tab-button[data-template]'),
+                formCbt: document.getElementById('journal-form-cbt'),
+                formGratitude: document.getElementById('journal-form-gratitude'),
+            },
+            stats: {
+                chartCanvas: document.getElementById('moodChart'),
+            },
+            dictionary: {
+                search: document.getElementById('emotion-search'),
+                list: document.getElementById('emotion-list'),
+                details: document.getElementById('emotion-details'),
+            },
+            toast: document.getElementById('toast-notification'),
+        };
+
+        // --- DỮ LIỆU TỪ ĐIỂN CẢM XÚC (NÂNG CẤP) ---
+        const emotionDictionary = [
+            {
+                category: "Nhóm Vui Vẻ & Hạnh Phúc",
+                emotions: [
+                    { name: "Hạnh phúc", description: "Cảm giác viên mãn, hài lòng sâu sắc.", sensations: ["Ấm áp trong lồng ngực", "Mỉm cười", "Tràn đầy năng lượng"], tip: "Chia sẻ niềm vui với người khác và ghi nhớ khoảnh khắc này để trân trọng nó." },
+                    { name: "Sung sướng", description: "Niềm vui lớn, mạnh mẽ.", tip: "Hãy đắm mình hoàn toàn vào cảm giác này, nhưng cũng nhận biết rằng nó là một trạng thái tạm thời. Trân trọng nó." },
+                    { name: "Tự hào", description: "Hài lòng về thành tựu của bản thân hoặc người khác.", tip: "Ghi nhận nỗ lực của bạn và cho phép bản thân tận hưởng thành quả. Đừng vội vàng chuyển sang mục tiêu tiếp theo." },
+                    { name: "Phấn khích", description: "Hào hứng, tràn đầy năng lượng.", sensations: ["Tim đập nhanh", "Bồn chồn không yên", "Nụ cười rạng rỡ"], tip: "Sử dụng nguồn năng lượng này để hành động một cách sáng tạo và hiệu quả." },
+                    { name: "Thích thú", description: "Cảm thấy một điều gì đó thú vị, hấp dẫn.", tip: "Khám phá sâu hơn điều đang làm bạn thích thú. Đây là cánh cửa dẫn đến những sở thích và đam mê mới." },
+                    { name: "Bình yên", description: "Cảm giác thanh thản, không lo âu.", sensations: ["Hít thở sâu và đều", "Cơ bắp thả lỏng", "Tâm trí trong sáng"], tip: "Thực hành hít thở sâu hoặc thiền định để nuôi dưỡng cảm giác này thường xuyên hơn." },
+                    { name: "Biết ơn", description: "Trân trọng những gì mình có hoặc những gì người khác làm cho mình.", tip: "Hãy viết ra 3 điều bạn biết ơn mỗi ngày để rèn luyện não bộ tập trung vào những điều tích cực." },
+                    { name: "Lạc quan", description: "Hy vọng và tin tưởng vào tương lai tốt đẹp.", tip: "Nuôi dưỡng sự lạc quan bằng cách tập trung vào giải pháp thay vì vấn đề, và ghi nhận những tiến bộ nhỏ." },
+                    { name: "Hài lòng", description: "Cảm thấy đủ và thỏa mãn với hiện tại.", tip: "Thực hành chánh niệm để tập trung vào khoảnh khắc hiện tại và trân trọng những gì bạn đang có ngay bây giờ." }
+                ]
+            },
+            {
+                category: "Nhóm Buồn Bã & Thất Vọng",
+                emotions: [
+                    { name: "Buồn bã", description: "Một cảm xúc tự nhiên khi đối mặt với mất mát, thất vọng hoặc đau khổ.", sensations: ["Nặng trĩu ở ngực", "Muốn khóc", "Mệt mỏi, thiếu năng lượng"], tip: "Cho phép bản thân được buồn. Viết ra hoặc tâm sự với người tin cậy có thể giúp giải tỏa." },
+                    { name: "Cô đơn", description: "Cảm giác trống trải, một mình.", sensations: ["Cảm giác lạnh lẽo", "Trống rỗng trong bụng", "Mong muốn được kết nối"], tip: "Chủ động liên lạc với một người bạn hoặc thành viên gia đình. Tham gia các hoạt động cộng đồng cũng có thể giúp ích." },
+                    { name: "Thất vọng", description: "Buồn vì điều gì đó không xảy ra như mong đợi.", sensations: ["Thở dài", "Cảm giác trống rỗng", "Mất động lực"], tip: "Hãy xem xét lại kỳ vọng của bạn. Đâu là bài học bạn có thể rút ra từ trải nghiệm này?" },
+                    { name: "Tuyệt vọng", description: "Mất hết hy vọng.", tip: "Đây là một cảm xúc rất nặng nề. Hãy tìm kiếm sự giúp đỡ từ bạn bè, gia đình hoặc chuyên gia sức khỏe tâm thần. Bạn không đơn độc." },
+                    { name: "Đau khổ", description: "Nỗi buồn sâu sắc, thường liên quan đến mất mát lớn.", tip: "Quá trình đau buồn cần thời gian. Hãy đối xử tốt với bản thân và cho phép mình có không gian để chữa lành." },
+                    { name: "Tủi thân", description: "Cảm thấy thương cho chính mình khi bị đối xử không công bằng.", tip: "Xác định nhu cầu của bạn chưa được đáp ứng và tìm cách truyền đạt nó một cách lành mạnh." },
+                    { name: "Hối tiếc", description: "Buồn và day dứt về một lỗi lầm trong quá khứ.", tip: "Chấp nhận rằng quá khứ không thể thay đổi. Tập trung vào bài học kinh nghiệm và cách bạn có thể làm khác đi trong tương lai." },
+                    { name: "Chán nản", description: "Mất đi hứng thú, năng lượng.", tip: "Thử làm một điều gì đó mới mẻ, dù là nhỏ nhất, để phá vỡ sự đơn điệu. Vận động cơ thể cũng có thể giúp cải thiện tâm trạng." }
+                ]
+            },
+            {
+                category: "Nhóm Sợ Hãi & Lo Lắng",
+                emotions: [
+                    { name: "Lo lắng", description: "Cảm giác bồn chồn, không yên về một điều không chắc chắn.", sensations: ["Co thắt dạ dày", "Lòng bàn tay ẩm ướt", "Suy nghĩ luẩn quẩn"], tip: "Viết ra những điều bạn lo lắng. Lên kế hoạch cho những gì bạn có thể kiểm soát và chấp nhận những gì bạn không thể." },
+                    { name: "Hoảng sợ", description: "Nỗi sợ đột ngột và dữ dội.", sensations: ["Tim đập thình thịch", "Toát mồ hôi", "Run rẩy", "Khó thở"], tip: "Tập trung vào 5 giác quan của bạn: 5 thứ bạn thấy, 4 thứ bạn chạm, 3 thứ bạn nghe, 2 thứ bạn ngửi, 1 thứ bạn nếm. Điều này giúp bạn trở về với thực tại." },
+                    { name: "Hồi hộp", description: "Tim đập nhanh, thường do lo lắng hoặc phấn khích.", tip: "Hít thở sâu và chậm lại. Tự hỏi bản thân xem cảm giác này là do lo lắng hay do háo hức." },
+                    { name: "Bất an", description: "Cảm giác không an toàn, thiếu chắc chắn.", tip: "Xác định nguồn gốc của sự bất an. Tìm kiếm sự trấn an từ những người bạn tin tưởng hoặc từ những bằng chứng thực tế." },
+                    { name: "Ám ảnh", description: "Nỗi sợ hãi kéo dài, khó kiểm soát.", tip: "Nếu nỗi sợ này ảnh hưởng nghiêm trọng đến cuộc sống của bạn, hãy cân nhắc tìm kiếm sự hỗ trợ từ chuyên gia trị liệu." }
+                ]
+            },
+            {
+                category: "Nhóm Giận Dữ & Khó Chịu",
+                emotions: [
+                    { name: "Bực bội", description: "Khó chịu ở mức độ nhẹ.", tip: "Xác định điều gì đang làm bạn khó chịu và xem liệu bạn có thể thay đổi hoặc loại bỏ nó không." },
+                    { name: "Tức giận", description: "Cảm giác khó chịu mạnh mẽ hơn.", sensations: ["Mặt nóng bừng", "Tim đập mạnh", "Cơ bắp căng cứng"], tip: "Hít thở sâu 10 lần trước khi phản ứng. Cố gắng xác định nguyên nhân sâu xa của cơn giận." },
+                    { name: "Phẫn nộ", description: "Sự tức giận lên đến đỉnh điểm, thường do cảm thấy bị xúc phạm nặng nề.", tip: "Tránh hành động ngay lập tức. Hãy tìm một không gian an toàn để hạ nhiệt trước khi giải quyết vấn đề." },
+                    { name: "Ghen tị", description: "Khó chịu trước thành công hoặc may mắn của người khác.", tip: "Sử dụng sự ghen tị như một la bàn. Điều gì ở người khác mà bạn ngưỡng mộ và muốn phát triển ở bản thân?" },
+                    { name: "Khó chịu", description: "Cảm giác không thoải mái, bứt rứt.", sensations: ["Cau mày", "Cảm giác bồn chồn", "Dễ cáu kỉnh"], tip: "Kiểm tra các nhu cầu cơ bản: bạn có đói, mệt, hay cần không gian riêng không?" }
+                ]
+            },
+            {
+                category: "Các Cảm Xúc Khác",
+                emotions: [
+                    { name: "Xấu hổ", description: "Cảm giác ngượng ngùng, khó xử khi làm điều gì đó sai trái hoặc bị chế giễu.", tip: "Hãy nhớ rằng ai cũng mắc sai lầm. Chia sẻ cảm giác của bạn với một người bạn tin cậy có thể làm giảm bớt sức nặng của nó." },
+                    { name: "Tội lỗi", description: "Cảm giác day dứt vì đã làm sai.", tip: "Phân biệt giữa tội lỗi lành mạnh (giúp bạn sửa sai) và tội lỗi độc hại (chỉ khiến bạn dằn vặt). Hãy tập trung vào việc sửa chữa và tha thứ cho bản thân." },
+                    { name: "Ngưỡng mộ", description: "Tôn trọng, khâm phục ai đó.", tip: "Phân tích những phẩm chất bạn ngưỡng mộ ở người khác và tìm cách nuôi dưỡng chúng trong chính mình." },
+                    { name: "Hoài nghi", description: "Thiếu tin tưởng, có sự ngờ vực.", tip: "Xem xét xem sự hoài nghi của bạn dựa trên bằng chứng thực tế hay chỉ là cảm giác. Đặt câu hỏi để làm rõ thay vì đưa ra giả định." },
+                    { name: "Tò mò", description: "Mong muốn tìm hiểu, khám phá điều gì đó.", tip: "Hãy đi theo sự tò mò của bạn! Đây là động lực cho sự học hỏi và phát triển không ngừng." },
+                    { name: "Bối rối", description: "Lúng túng, không biết phải làm gì.", tip: "Không sao cả khi không biết câu trả lời. Hãy cho bản thân thời gian để suy nghĩ, thu thập thêm thông tin hoặc nhờ người khác giúp đỡ." },
+                    { name: "Thờ ơ", description: "Không quan tâm, không có cảm xúc.", tip: "Sự thờ ơ kéo dài có thể là dấu hiệu của sự kiệt sức hoặc các vấn đề khác. Hãy chú ý đến trạng thái chung của bạn." }
+                ]
+            }
+        ];
+
+        // --- QUẢN LÝ XÁC THỰC (AUTHENTICATION) ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                appState.userId = user.uid;
+                selectors.userIdDisplay.textContent = appState.userId;
+                selectors.authScreen.classList.add('hidden');
+                selectors.appContent.classList.remove('hidden');
+                if (appState.unsubscribe) { appState.unsubscribe(); }
+                const entriesCollectionRef = collection(db, `artifacts/${appId}/users/${appState.userId}/entries`);
+                appState.unsubscribe = onSnapshot(entriesCollectionRef, (querySnapshot) => {
+                    appState.entries = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderAll();
+                });
+            } else {
+                appState.userId = null;
+                if (appState.unsubscribe) { appState.unsubscribe(); appState.unsubscribe = null; }
+                appState.entries = [];
+                renderAll();
+                selectors.authScreen.classList.remove('hidden');
+                selectors.appContent.classList.add('hidden');
+            }
+        });
+
+        async function handleAuthentication() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                selectors.authScreen.innerHTML = `<div class="text-center"><h2 class="text-2xl font-bold text-red-600 mb-2">Lỗi Đăng Nhập</h2><p class="text-slate-500">Không thể kết nối. Vui lòng thử lại.</p></div>`;
+            }
+        }
+        
+        // --- HIỂN THỊ GIAO DIỆN (RENDER) ---
+        function renderAll() {
+            renderEntries();
+            renderChart();
+        }
+
+        function renderEntries() {
+            selectors.journal.entriesContainer.innerHTML = '';
+            if (appState.entries.length === 0) {
+                selectors.journal.emptyMessage.classList.remove('hidden');
+            } else {
+                selectors.journal.emptyMessage.classList.add('hidden');
+                const sortedEntries = [...appState.entries].sort((a, b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0));
+                sortedEntries.forEach(entry => {
+                    const entryElement = createEntryElement(entry);
+                    selectors.journal.entriesContainer.appendChild(entryElement);
+                });
+            }
+        }
+
+        function createEntryElement(entry) {
+            const element = document.createElement('div');
+            element.className = 'bg-white p-5 rounded-xl shadow-md transition-all hover:shadow-lg cursor-pointer';
+            element.dataset.id = entry.id;
+            const moodEmoji = getMoodEmoji(entry.mood);
+            const date = entry.createdAt?.toDate();
+            const formattedDate = date ? date.toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Không có ngày';
+            let contentHtml = '';
+            const entryType = entry.type || 'cbt'; 
+            if (entryType === 'cbt') {
+                contentHtml = `${entry.situation ? `<div><strong class="font-semibold text-slate-700">Tình huống:</strong><p>${escapeHTML(entry.situation)}</p></div>` : ''}${entry.thoughts ? `<div><strong class="font-semibold text-slate-700">Suy nghĩ tự động:</strong><p>${escapeHTML(entry.thoughts)}</p></div>` : ''}${entry.reflection ? `<div><strong class="font-semibold text-slate-700">Phản hồi & Chuyển hóa:</strong><p>${escapeHTML(entry.reflection)}</p></div>` : ''}`;
+            } else if (entryType === 'gratitude') {
+                 contentHtml = `<div><strong class="font-semibold text-slate-700">Hôm nay tôi biết ơn vì:</strong><div class="whitespace-pre-wrap">${escapeHTML(entry.gratitude_content)}</div></div>`;
+            }
+            element.innerHTML = `<div class="flex items-start justify-between"><div><div class="flex items-center gap-3 mb-2"><span class="text-3xl">${moodEmoji}</span><h3 class="text-xl font-bold text-slate-800">${escapeHTML(entry.title || 'Nhật ký biết ơn')}</h3></div><p class="text-sm text-slate-500">${formattedDate}</p></div><button data-action="delete" data-id="${entry.id}" class="text-slate-400 hover:text-red-500 transition p-2 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></div><div class="mt-4 space-y-3 text-slate-600 prose prose-sm max-w-none hidden details-content">${contentHtml}</div>`;
+            element.addEventListener('click', (e) => { if (!e.target.closest('button[data-action="delete"]')) element.querySelector('.details-content').classList.toggle('hidden'); });
+            return element;
+        }
+
+        function renderChart() {
+            if (!selectors.stats.chartCanvas) return;
+            const ctx = selectors.stats.chartCanvas.getContext('2d');
+            const moodCounts = { 'Rất tốt': 0, 'Tốt': 0, 'Bình thường': 0, 'Tệ': 0, 'Rất tệ': 0 };
+            const moodOrder = ['Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Rất tốt'];
+            appState.entries.forEach(entry => { if (entry.mood && moodCounts.hasOwnProperty(entry.mood)) { moodCounts[entry.mood]++; } });
+            const chartData = moodOrder.map(mood => moodCounts[mood]);
+            if (appState.moodChartInstance) { appState.moodChartInstance.destroy(); }
+            appState.moodChartInstance = new Chart(ctx, { type: 'bar', data: { labels: moodOrder, datasets: [{ label: 'Số lần ghi nhận', data: chartData, backgroundColor: ['rgba(239, 68, 68, 0.6)','rgba(249, 115, 22, 0.6)','rgba(234, 179, 8, 0.6)','rgba(59, 130, 246, 0.6)','rgba(34, 197, 94, 0.6)'], borderColor: ['rgba(239, 68, 68, 1)','rgba(249, 115, 22, 1)','rgba(234, 179, 8, 1)','rgba(59, 130, 246, 1)','rgba(34, 197, 94, 1)'], borderWidth: 1 }] }, options: { responsive: true, plugins: { legend: { display: false }, title: { display: true, text: 'Thống Kê Tần Suất Cảm Xúc' } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+        }
+
+        function renderDictionary(filter = '') {
+            selectors.dictionary.list.innerHTML = '';
+            const lowerCaseFilter = filter.toLowerCase();
+            emotionDictionary.forEach(category => {
+                const filteredEmotions = category.emotions.filter(emotion => emotion.name.toLowerCase().includes(lowerCaseFilter));
+                if (filteredEmotions.length > 0) {
+                    const categoryHeader = document.createElement('h3');
+                    categoryHeader.className = 'text-lg font-semibold text-indigo-600 mt-4 mb-2';
+                    categoryHeader.textContent = category.category;
+                    selectors.dictionary.list.appendChild(categoryHeader);
+
+                    filteredEmotions.forEach(emotion => {
+                        const emotionLink = document.createElement('a');
+                        emotionLink.href = '#';
+                        emotionLink.className = 'block p-2 rounded-md hover:bg-indigo-100 transition';
+                        emotionLink.textContent = emotion.name;
+                        emotionLink.onclick = (e) => {
+                            e.preventDefault();
+                            displayEmotionDetails(emotion);
+                            document.querySelectorAll('#emotion-list a').forEach(link => link.classList.remove('bg-indigo-100', 'font-semibold'));
+                            emotionLink.classList.add('bg-indigo-100', 'font-semibold');
+                        };
+                        selectors.dictionary.list.appendChild(emotionLink);
+                    });
+                }
+            });
+        }
+
+        function displayEmotionDetails(emotion) {
+            let intensityHtml = '';
+            if (emotion.intensity) {
+                intensityHtml = `
+                    <div>
+                        <h4 class="font-semibold text-slate-700">Cường độ:</h4>
+                        <p class="text-slate-600">
+                            <span class="font-light">Yếu hơn:</span> ${escapeHTML(emotion.intensity.weaker)} <br>
+                            <span class="font-light">Mạnh hơn:</span> ${escapeHTML(emotion.intensity.stronger)}
+                        </p>
+                    </div>
+                `;
+            }
+
+            let oppositeHtml = '';
+            if (emotion.opposite) {
+                oppositeHtml = `
+                    <div>
+                        <h4 class="font-semibold text-slate-700">Cảm xúc đối lập:</h4>
+                        <p class="text-slate-600">${escapeHTML(emotion.opposite)}</p>
+                    </div>
+                `;
+            }
+
+            let sensationsHtml = '';
+            if (emotion.sensations && emotion.sensations.length > 0) {
+                sensationsHtml = `
+                    <div>
+                        <h4 class="font-semibold text-slate-700">Cảm giác trên cơ thể:</h4>
+                        <p class="text-slate-600">${escapeHTML(emotion.sensations.join(', '))}</p>
+                    </div>
+                `;
+            }
+
+            selectors.dictionary.details.innerHTML = `
+                <h3 class="text-2xl font-bold text-slate-800 mb-3">${escapeHTML(emotion.name)}</h3>
+                <p class="text-slate-600 mb-4">${escapeHTML(emotion.description)}</p>
+                <div class="space-y-4">
+                    ${intensityHtml}
+                    ${oppositeHtml}
+                    ${sensationsHtml}
+                    <div>
+                        <h4 class="font-semibold text-slate-700">Gợi ý thực hành:</h4>
+                        <p class="text-slate-600">${escapeHTML(emotion.tip)}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- HÀM TIỆN ÍCH ---
+        function getMoodEmoji(mood) { const emojis = { 'Rất tệ': '😞', 'Tệ': '😕', 'Bình thường': '😐', 'Tốt': '🙂', 'Rất tốt': '😄' }; return emojis[mood] || '📝'; }
+        function showToast(message) { selectors.toast.textContent = message; selectors.toast.classList.remove('opacity-0', 'translate-y-10'); setTimeout(() => { selectors.toast.classList.add('opacity-0', 'translate-y-10'); }, 3000); }
+        function escapeHTML(str) { if (!str) return ''; return str.replace(/[&<>"']/g, (match) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[match])); }
+
+        // --- GẮN SỰ KIỆN (EVENT LISTENERS) ---
+        selectors.logoutButton.addEventListener('click', () => { signOut(auth); });
+        
+        selectors.mainTabs.buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                selectors.mainTabs.buttons.forEach(btn => btn.classList.remove('active'));
+                
+                selectors.mainTabs.journalTab.classList.add('hidden');
+                selectors.mainTabs.statsTab.classList.add('hidden');
+                selectors.mainTabs.dictionaryTab.classList.add('hidden');
+
+                button.classList.add('active');
+
+                const tabId = button.dataset.tab + '-tab';
+                const tabToShow = document.getElementById(tabId);
+                if (tabToShow) {
+                    tabToShow.classList.remove('hidden');
+                }
+
+                if (button.dataset.tab === 'stats') {
+                    renderChart();
+                }
+            });
+        });
+
+        selectors.journal.templateTabs.forEach(button => {
+            button.addEventListener('click', () => {
+                selectors.journal.templateTabs.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                const template = button.dataset.template;
+                document.querySelectorAll('.journal-template').forEach(form => form.classList.add('hidden'));
+                document.getElementById(`journal-form-${template}`).classList.remove('hidden');
+            });
+        });
+
+        document.querySelectorAll('.mood-selector').forEach(selector => {
+            selector.addEventListener('click', (e) => {
+                const selectedIcon = e.target.closest('.mood-icon');
+                if (!selectedIcon) return;
+                const parentSelector = selectedIcon.parentElement;
+                parentSelector.querySelectorAll('.mood-icon').forEach(icon => icon.classList.remove('selected', 'border-indigo-500'));
+                selectedIcon.classList.add('selected', 'border-indigo-500');
+                parentSelector.nextElementSibling.value = selectedIcon.dataset.mood;
+            });
+        });
+
+        [selectors.journal.formCbt, selectors.journal.formGratitude].forEach(form => {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!appState.userId) { showToast('Lỗi: Bạn chưa đăng nhập.'); return; }
+                const formData = new FormData(form);
+                const type = form.id.includes('cbt') ? 'cbt' : 'gratitude';
+                if (!formData.get('mood')) { alert('Vui lòng chọn cảm xúc của bạn.'); return; }
+                const newEntry = { type, createdAt: serverTimestamp() };
+                formData.forEach((value, key) => newEntry[key] = value);
+                try {
+                    const entriesCollectionRef = collection(db, `artifacts/${appId}/users/${appState.userId}/entries`);
+                    await addDoc(entriesCollectionRef, newEntry);
+                    form.reset();
+                    form.querySelectorAll('.mood-icon').forEach(icon => icon.classList.remove('selected', 'border-indigo-500'));
+                    form.querySelector('.mood-input').value = '';
+                    showToast('Đã lưu ghi chép thành công!');
+                } catch (error) { console.error("Error adding document: ", error); showToast('Lỗi: Không thể lưu ghi chép.'); }
+            });
+        });
+
+        selectors.journal.entriesContainer.addEventListener('click', async (e) => {
+            const deleteButton = e.target.closest('button[data-action="delete"]');
+            if (deleteButton) {
+                const entryId = deleteButton.dataset.id;
+                if (confirm('Bạn có chắc chắn muốn xóa ghi chép này không?')) {
+                    try {
+                        const docRef = doc(db, `artifacts/${appId}/users/${appState.userId}/entries`, entryId);
+                        await deleteDoc(docRef);
+                        showToast('Đã xóa ghi chép.');
+                    } catch (error) { console.error("Error deleting document: ", error); showToast('Lỗi: Không thể xóa ghi chép.'); }
+                }
+            }
+        });
+
+        selectors.dictionary.search.addEventListener('input', (e) => {
+            renderDictionary(e.target.value);
+        });
+
+        // --- KHỞI CHẠY ỨNG DỤNG ---
+        handleAuthentication();
+        renderDictionary(); // Khởi tạo từ điển khi tải trang
+    </script>
+</body>
+</html>
